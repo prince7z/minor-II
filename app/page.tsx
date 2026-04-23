@@ -1,7 +1,8 @@
 "use client";
 
+import { WalletConnectButton } from "@/components/wallet/wallet-connect-button";
 import { ActionButton } from "@/components/ui/action-button";
-import { WalletMultiButton } from "@solana/wallet-adapter-react-ui";
+import { useIsClient } from "@/lib/use-is-client";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { ArrowRight, ShieldCheck, TrendingUp, Wallet } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -9,6 +10,8 @@ import { useRouter } from "next/navigation";
 export default function HomePage() {
   const { connected } = useWallet();
   const router = useRouter();
+  const isClient = useIsClient();
+  const walletConnected = isClient && connected;
 
   return (
     <div className="relative mx-auto min-h-screen w-full max-w-6xl px-6 pb-16 pt-20 lg:px-10 lg:pt-24">
@@ -27,7 +30,10 @@ export default function HomePage() {
           </p>
 
           <div className="mt-7 flex flex-wrap items-center gap-3">
-            <WalletMultiButton className="!h-11 !rounded-xl !border !border-white/10 !bg-[#161226] !px-4 !text-sm !font-semibold !text-white !shadow-none" />
+            <WalletConnectButton
+              className="!h-11 !rounded-xl !border !border-white/10 !bg-[#161226] !px-4 !text-sm !font-semibold !text-white !shadow-none"
+              fallbackLabel="Connect Phantom"
+            />
             <ActionButton onClick={() => router.push("/dashboard")} glow="primary" className="h-11">
               Enter Dashboard
               <ArrowRight className="h-4 w-4" />
@@ -35,7 +41,7 @@ export default function HomePage() {
           </div>
 
           <p className="mt-3 text-xs text-[#7f749f]">
-            {connected
+            {walletConnected
               ? "Wallet connected. Continue to dashboard to start lending or borrowing."
               : "Connect Phantom first to fetch your SOL / USDC / USDT balances."}
           </p>

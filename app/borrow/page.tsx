@@ -13,12 +13,18 @@ import { AlertTriangle, Shield } from "lucide-react";
 import { useMemo, useState } from "react";
 import toast from "react-hot-toast";
 
+type TenureUnit = "days" | "months";
+
+const BORROW_APR = 6.5;
+
 export default function BorrowPage() {
   const { connected } = useWallet();
   const { supplied, collateralLocked, borrowed, borrowInterest, borrow, addTimelineError } = useAppStore();
 
   const [amount, setAmount] = useState(120);
   const [collateralToken, setCollateralToken] = useState<CollateralToken>("USDC");
+  const [tenureUnit, setTenureUnit] = useState<TenureUnit>("days");
+  const [tenureValue, setTenureValue] = useState(30);
 
   const requiredRatio = TOKEN_META[collateralToken].collateralRatio;
   const requiredCollateralUsd = useMemo(() => amount * requiredRatio, [amount, requiredRatio]);
@@ -29,6 +35,11 @@ export default function BorrowPage() {
 
   const availableCollateralUnits = supplied[collateralToken];
   const projectedBorrowed = borrowed + amount;
+  const tenureMax = tenureUnit === "days" ? 365 : 24;
+  const tenureInDays = tenureUnit === "days" ? tenureValue : tenureValue * 30;
+  const projectedInterest = useMemo(() => amount * (BORROW_APR / 100) * (tenureInDays / 365), [amount, tenureInDays]);
+  const projectedRepayment = useMemo(() => amount + projectedInterest, [amount, projectedInterest]);
+  const projectedOutstandingAfterTerm = projectedBorrowed + borrowInterest + projectedInterest;
 
   const projectedLockedUsd =
     toUsd("SOL", collateralLocked.SOL) +
@@ -43,6 +54,7 @@ export default function BorrowPage() {
     1,
     Math.floor((availableCollateralUnits * TOKEN_META[collateralToken].price) / TOKEN_META[collateralToken].collateralRatio),
   );
+  const borrowSliderMax = Math.max(100, Math.ceil(Math.max(borrowMax, amount, 1)));
 
   if (!connected) {
     return <WalletRequired />;
@@ -92,19 +104,66 @@ export default function BorrowPage() {
               label="Borrow Amount"
               value={amount}
               min={1}
-              max={Math.max(1, borrowMax)}
-              onChange={(value) => setAmount(Math.max(0, value))}
+              max={borrowSliderMax}
+              onChange={(value) => setAmount(Math.max(1, value))}
               suffix="USDC"
             />
 
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-2 block text-sm text-[#6f6789]">Interest Rate</label>
+                <div className="h-11 rounded-xl border border-[rgba(118,99,184,0.2)] bg-[#f7f3ff] px-3 py-2 text-sm text-[#221c34]">
+                  {BORROW_APR.toFixed(2)}% APR
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-2 block text-sm text-[#6f6789]">Repayment Period</label>
+                <div className="flex gap-2">
+                  <input
+                    type="number"
+                    min={1}
+                    max={tenureMax}
+                    step={1}
+                    value={tenureValue}
+                    onChange={(event) => {
+                      const next = Number(event.target.value || 0);
+                      const safe = Number.isFinite(next) ? next : 1;
+                      setTenureValue(Math.min(tenureMax, Math.max(1, Math.floor(safe))));
+                    }}
+                    className="h-11 w-full rounded-xl border border-[rgba(118,99,184,0.2)] bg-[#f7f3ff] px-3 text-sm text-[#221c34] outline-none"
+                  />
+
+                  <select
+                    value={tenureUnit}
+                    onChange={(event) => {
+                      const nextUnit = event.target.value as TenureUnit;
+                      const nextMax = nextUnit === "days" ? 365 : 24;
+                      setTenureUnit(nextUnit);
+                      setTenureValue((current) => Math.min(current, nextMax));
+                    }}
+                    className="h-11 rounded-xl border border-[rgba(118,99,184,0.2)] bg-[#f7f3ff] px-3 text-sm text-[#221c34] outline-none"
+                  >
+                    <option value="days">Days</option>
+                    <option value="months">Months</option>
+                  </select>
+                </div>
+                <p className="mt-1 text-xs text-[#7f749f]">Equivalent tenor: {tenureInDays} days</p>
+              </div>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <div className="rounded-xl border border-[rgba(118,99,184,0.2)] bg-[#f7f3ff] p-3">
                 <p className="text-xs text-[#7f749f]">Required Collateral</p>
                 <p className="mt-1 text-lg font-semibold text-[#221c34]">{requiredCollateralUnits.toFixed(4)} {collateralToken}</p>
               </div>
               <div className="rounded-xl border border-[rgba(118,99,184,0.2)] bg-[#f7f3ff] p-3">
-                <p className="text-xs text-[#7f749f]">Projected Debt</p>
-                <p className="mt-1 text-lg font-semibold text-[#221c34]">${(projectedBorrowed + borrowInterest).toFixed(2)}</p>
+                <p className="text-xs text-[#7f749f]">Interest ({tenureValue} {tenureUnit})</p>
+                <p className="mt-1 text-lg font-semibold text-[#b77b2e]">${projectedInterest.toFixed(2)}</p>
+              </div>
+              <div className="rounded-xl border border-[rgba(118,99,184,0.2)] bg-[#f7f3ff] p-3">
+                <p className="text-xs text-[#7f749f]">Repay After Period</p>
+                <p className="mt-1 text-lg font-semibold text-[#6d53d6]">${projectedRepayment.toFixed(2)}</p>
               </div>
               <div className="rounded-xl border border-[rgba(118,99,184,0.2)] bg-[#f7f3ff] p-3">
                 <p className="text-xs text-[#7f749f]">Health Factor</p>
@@ -112,6 +171,10 @@ export default function BorrowPage() {
                   {healthFactor.toFixed(2)}
                 </p>
               </div>
+            </div>
+
+            <div className="rounded-xl border border-[rgba(118,99,184,0.2)] bg-[#f7f3ff] p-3 text-sm text-[#6f6789]">
+              Estimated total outstanding after selected period: <span className="font-semibold text-[#221c34]">${projectedOutstandingAfterTerm.toFixed(2)}</span>
             </div>
 
             <ActionButton

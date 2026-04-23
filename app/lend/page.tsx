@@ -25,6 +25,7 @@ export default function LendPage() {
   const apy = TOKEN_META[token].lendApy;
   const available = walletBalances[token];
   const suppliedAmount = supplied[token];
+  const lendSliderMax = Math.max(100, Math.ceil(Math.max(available, suppliedAmount, amount, 1)));
 
   const estimatedDaily = useMemo(() => amount * (apy / 100 / 365), [amount, apy]);
   const estimatedMonthly = estimatedDaily * 30;
@@ -95,8 +96,8 @@ export default function LendPage() {
               label="Amount"
               value={amount}
               min={1}
-              max={Math.max(1, Math.floor(Math.max(available, suppliedAmount)))}
-              onChange={(value) => setAmount(Math.max(0, value))}
+              max={lendSliderMax}
+              onChange={(value) => setAmount(Math.max(1, value))}
               suffix={token}
             />
 
@@ -104,7 +105,10 @@ export default function LendPage() {
               {[25, 50, 100].map((quick) => (
                 <button
                   key={quick}
-                  onClick={() => setAmount(Math.round((available * quick) / 100))}
+                  onClick={() => {
+                    const quickBase = available > 0 ? available : lendSliderMax;
+                    setAmount(Math.max(1, Math.round((quickBase * quick) / 100)));
+                  }}
                   className="rounded-full border border-[rgba(118,99,184,0.2)] bg-white/72 px-3 py-1 text-xs text-[#6f6789] hover:text-[#221c34]"
                 >
                   {quick === 100 ? "MAX" : `${quick}%`}

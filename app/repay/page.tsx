@@ -17,6 +17,8 @@ export default function RepayPage() {
 
   const totalDue = useMemo(() => borrowed + borrowInterest, [borrowed, borrowInterest]);
   const [amount, setAmount] = useState(0);
+  const repayMaxNow = Math.max(0, Math.floor(Math.min(walletBalances.USDC, totalDue)));
+  const repaySliderMax = repayMaxNow > 0 ? repayMaxNow : Math.max(100, Math.ceil(amount));
 
   if (!connected) {
     return <WalletRequired />;
@@ -46,10 +48,16 @@ export default function RepayPage() {
               label="Repay Amount"
               value={amount}
               min={0}
-              max={Math.max(0, Math.floor(Math.min(walletBalances.USDC, totalDue || 0)))}
-              onChange={(value) => setAmount(Math.max(0, value))}
+              max={repaySliderMax}
+              onChange={(value) => setAmount(Math.min(repaySliderMax, Math.max(0, value)))}
               suffix="USDC"
             />
+
+            <p className="text-[11px] text-[#7f749f]">
+              {repayMaxNow > 0
+                ? `Repayable right now: ${repayMaxNow.toFixed(0)} USDC.`
+                : "No active repayable amount yet. Connect wallet and open a borrow position to repay."}
+            </p>
 
             <div className="flex justify-end">
               <button

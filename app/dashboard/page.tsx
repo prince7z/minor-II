@@ -202,7 +202,7 @@ export default function DashboardPage() {
               value={amount}
               min={1}
               max={terminalTab === "lend" ? lendMax : borrowMax}
-              onChange={(next) => setAmount(Math.max(0, next))}
+              onChange={(next) => setAmount(Math.max(1, next))}
               suffix={terminalTab === "lend" ? lendToken : "USDC"}
             />
 
@@ -212,9 +212,9 @@ export default function DashboardPage() {
                   key={quick}
                   onClick={() => {
                     if (terminalTab === "lend") {
-                      setAmount(Math.round((walletBalances[lendToken] * quick) / 100));
+                      setAmount(Math.max(1, Math.round((walletBalances[lendToken] * quick) / 100)));
                     } else {
-                      setAmount(Math.round((borrowMax * quick) / 100));
+                      setAmount(Math.max(1, Math.round((borrowMax * quick) / 100)));
                     }
                   }}
                   className="rounded-lg border border-[rgba(118,99,184,0.2)] bg-white/72 px-3 py-1 text-xs text-[#6f6789] hover:text-[#221c34]"

@@ -1,8 +1,9 @@
 "use client";
 
+import { WalletConnectButton } from "@/components/wallet/wallet-connect-button";
 import { toUsd } from "@/lib/defi";
+import { useIsClient } from "@/lib/use-is-client";
 import { useAppStore } from "@/store/useAppStore";
-import { WalletMultiButton } from "@solana/wallet-adapter-react-ui";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { Bell, Search } from "lucide-react";
 
@@ -13,6 +14,8 @@ function shortAddress(value: string) {
 export function Topbar() {
   const { connected, publicKey } = useWallet();
   const walletBalances = useAppStore((state) => state.walletBalances);
+  const isClient = useIsClient();
+
   const walletUsd =
     toUsd("SOL", walletBalances.SOL) + toUsd("USDC", walletBalances.USDC) + toUsd("USDT", walletBalances.USDT);
 
@@ -34,13 +37,13 @@ export function Topbar() {
             Devnet Wallet: <span className="text-[#241d39]">${walletUsd.toFixed(2)}</span>
           </div>
 
-          <WalletMultiButton className="!h-10 !rounded-xl !border !border-[rgba(255,255,255,0.08)] !bg-[#161226] !px-3 !text-sm !font-semibold !text-white !shadow-none hover:!brightness-110" />
+          <WalletConnectButton className="!h-10 !rounded-xl !border !border-[rgba(255,255,255,0.08)] !bg-[#161226] !px-3 !text-sm !font-semibold !text-white !shadow-none hover:!brightness-110" />
 
           <button className="grid h-10 w-10 place-content-center rounded-xl border border-[rgba(118,99,184,0.2)] bg-white/75 text-[#6f6789] hover:text-[#221c34]">
             <Bell className="h-4 w-4" />
           </button>
           <div className="grid h-10 w-10 place-content-center rounded-full border border-[rgba(118,99,184,0.24)] bg-[#ece6ff] text-xs font-semibold text-[#2a2340]">
-            {connected && publicKey ? shortAddress(publicKey.toBase58()).slice(0, 2).toUpperCase() : "--"}
+            {isClient && connected && publicKey ? shortAddress(publicKey.toBase58()).slice(0, 2).toUpperCase() : "--"}
           </div>
         </div>
       </div>
